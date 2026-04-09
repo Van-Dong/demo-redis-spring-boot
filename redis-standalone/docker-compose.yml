@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7.2
+    container_name: redis-standalone
+    ports:
+      - "6379:6379"
+    # bật AOF persistence và snapshot nếu có 1000 write trong 60s
+    command: >
+      redis-server 
+      --appendonly yes          
+      --save 60 1000
+    volumes: # host_path:container_path
+      - redis_data:/data       # lưu data tránh mất khi restart
+
+volumes:
+  redis_data:

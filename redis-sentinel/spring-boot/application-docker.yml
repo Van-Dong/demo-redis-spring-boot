@@ -1,0 +1,27 @@
+# =====================================================================
+# application.yml - Spring Boot chạy BÊN TRONG Docker Compose
+# (Kết nối qua Docker internal network, dùng hostname của service)
+# =====================================================================
+
+spring:
+  data:
+    redis:
+      sentinel:
+        master: mymaster
+        nodes:
+          - redis-sentinel-1:26379
+          - redis-sentinel-2:26379
+          - redis-sentinel-3:26379
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+          time-between-eviction-runs: 60s
+
+  # Nếu Redis có password:
+  # data:
+  #   redis:
+  #     password: yourpassword

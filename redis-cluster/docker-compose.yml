@@ -1,0 +1,219 @@
+version: "3.8"
+
+# =====================================================================
+# Redis Cluster: 6 nodes (3 master + 3 replica), moi node 1 port rieng.
+#
+# VAN DE DIA CHI CHO CLUSTER GOSSIP:
+# Neu announce 127.0.0.1 thi node khac se khong the MEET duoc.
+# Vi vay can announce hostname noi bo Docker (redis-node-x).
+#
+# KHI APP CHAY TREN HOST:
+# Ban co the add hosts tren may, hoac map trong code
+# (SocketAddressResolver) tu redis-node-x -> 127.0.0.1:700x.
+#
+# LUU Y - bus port: Redis Cluster dung bus port (data port + 10000) de
+# giao tiep noi bo giua cac node. Phai publish ca bus port ra host.
+# =====================================================================
+
+networks:
+  redis-cluster-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/16
+
+services:
+
+  # ___ 6 Redis Cluster Nodes _________________________________________
+  redis-node-1:
+    image: redis:7.2-alpine
+    container_name: redis-node-1
+    ports:
+      - "7001:7001"
+      - "17001:17001"
+    command: >
+      redis-server
+      --port 7001
+      --cluster-enabled yes
+      --cluster-config-file nodes.conf
+      --cluster-node-timeout 5000
+      --cluster-announce-ip redis-node-1
+      --cluster-announce-port 7001
+      --cluster-announce-bus-port 17001
+      --appendonly yes
+      --loglevel notice
+    networks:
+      redis-cluster-net:
+        ipv4_address: 172.30.0.11
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7001", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-node-2:
+    image: redis:7.2-alpine
+    container_name: redis-node-2
+    ports:
+      - "7002:7002"
+      - "17002:17002"
+    command: >
+      redis-server
+      --port 7002
+      --cluster-enabled yes
+      --cluster-config-file nodes.conf
+      --cluster-node-timeout 5000
+      --cluster-announce-ip redis-node-2
+      --cluster-announce-port 7002
+      --cluster-announce-bus-port 17002
+      --appendonly yes
+      --loglevel notice
+    networks:
+      redis-cluster-net:
+        ipv4_address: 172.30.0.12
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7002", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-node-3:
+    image: redis:7.2-alpine
+    container_name: redis-node-3
+    ports:
+      - "7003:7003"
+      - "17003:17003"
+    command: >
+      redis-server
+      --port 7003
+      --cluster-enabled yes
+      --cluster-config-file nodes.conf
+      --cluster-node-timeout 5000
+      --cluster-announce-ip redis-node-3
+      --cluster-announce-port 7003
+      --cluster-announce-bus-port 17003
+      --appendonly yes
+      --loglevel notice
+    networks:
+      redis-cluster-net:
+        ipv4_address: 172.30.0.13
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7003", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-node-4:
+    image: redis:7.2-alpine
+    container_name: redis-node-4
+    ports:
+      - "7004:7004"
+      - "17004:17004"
+    command: >
+      redis-server
+      --port 7004
+      --cluster-enabled yes
+      --cluster-config-file nodes.conf
+      --cluster-node-timeout 5000
+      --cluster-announce-ip redis-node-4
+      --cluster-announce-port 7004
+      --cluster-announce-bus-port 17004
+      --appendonly yes
+      --loglevel notice
+    networks:
+      redis-cluster-net:
+        ipv4_address: 172.30.0.14
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7004", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-node-5:
+    image: redis:7.2-alpine
+    container_name: redis-node-5
+    ports:
+      - "7005:7005"
+      - "17005:17005"
+    command: >
+      redis-server
+      --port 7005
+      --cluster-enabled yes
+      --cluster-config-file nodes.conf
+      --cluster-node-timeout 5000
+      --cluster-announce-ip redis-node-5
+      --cluster-announce-port 7005
+      --cluster-announce-bus-port 17005
+      --appendonly yes
+      --loglevel notice
+    networks:
+      redis-cluster-net:
+        ipv4_address: 172.30.0.15
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7005", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-node-6:
+    image: redis:7.2-alpine
+    container_name: redis-node-6
+    ports:
+      - "7006:7006"
+      - "17006:17006"
+    command: >
+      redis-server
+      --port 7006
+      --cluster-enabled yes
+      --cluster-config-file nodes.conf
+      --cluster-node-timeout 5000
+      --cluster-announce-ip redis-node-6
+      --cluster-announce-port 7006
+      --cluster-announce-bus-port 17006
+      --appendonly yes
+      --loglevel notice
+    networks:
+      redis-cluster-net:
+        ipv4_address: 172.30.0.16
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7006", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ___ Init container: tao cluster lan dau __________________________
+  # Dung hostname noi bo Docker khi tao cluster (de cac node MEET nhau duoc).
+  # Moi node se announce hostname trong gossip; host app can resolve duoc hostname.
+  # restart: no => chi chay 1 lan; neu cluster da ton tai thi skip gracefully.
+  redis-cluster-init:
+    image: redis:7.2-alpine
+    container_name: redis-cluster-init
+    restart: "no"
+    depends_on:
+      redis-node-1:
+        condition: service_healthy
+      redis-node-2:
+        condition: service_healthy
+      redis-node-3:
+        condition: service_healthy
+      redis-node-4:
+        condition: service_healthy
+      redis-node-5:
+        condition: service_healthy
+      redis-node-6:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        redis-cli --cluster create \
+          redis-node-1:7001 \
+          redis-node-2:7002 \
+          redis-node-3:7003 \
+          redis-node-4:7004 \
+          redis-node-5:7005 \
+          redis-node-6:7006 \
+          --cluster-replicas 1 \
+          --cluster-yes || echo 'Cluster already initialized, skipping'
+    networks:
+      - redis-cluster-net

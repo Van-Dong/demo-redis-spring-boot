@@ -1,0 +1,22 @@
+<!-- pom.xml - Thêm dependency cho Spring Boot -->
+<dependencies>
+
+    <!-- Spring Data Redis (tự động dùng Lettuce client) -->
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
+
+    <!-- Connection pool (cần thiết khi cấu hình lettuce.pool) -->
+    <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-pool2</artifactId>
+    </dependency>
+
+    <!-- (Optional) JSON serialization cho RedisTemplate -->
+    <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+    </dependency>
+
+</dependencies>

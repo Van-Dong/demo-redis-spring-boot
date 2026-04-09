@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: demo-redis-sentinel
+  data:
+    redis:
+      sentinel:
+        master: mymaster
+        nodes:
+          - localhost:26379
+          - localhost:26380
+          - localhost:26381
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+          time-between-eviction-runs: 60s
+        read-from: replica-preferred
+
+server:
+  port: 8080
+
+# -----------------------------------------------------------------------
+# Logging: hiện log kết nối Redis Sentinel + Lettuce client
+# -----------------------------------------------------------------------
+logging:
+  level:
+    io.lettuce.core: DEBUG
+    io.lettuce.core.protocol: WARN          # tắt verbose packet-level log
+    org.springframework.data.redis: DEBUG
+    com.dongnv.demo_redis_sentinel: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

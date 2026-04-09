@@ -1,0 +1,169 @@
+version: '3.8'
+
+networks:
+  redis-net:
+    driver: bridge
+
+volumes:
+  redis-master-data:
+  redis-slave-1-data:
+  redis-slave-2-data:
+
+services:
+
+  # =====================================================================
+  # Redis Master
+  # =====================================================================
+  redis-master:
+    image: redis:7.2-alpine
+    container_name: redis-master
+    hostname: redis-master
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis/master/redis.conf:/usr/local/etc/redis/redis.conf
+      - redis-master-data:/data
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - redis-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6379", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # =====================================================================
+  # Redis Replicas (Slaves)
+  # =====================================================================
+  redis-slave-1:
+    image: redis:7.2-alpine
+    container_name: redis-slave-1
+    hostname: redis-slave-1
+    ports:
+      - "6380:6379"
+    volumes:
+      - ./redis/slave/redis.conf:/usr/local/etc/redis/redis.conf
+      - redis-slave-1-data:/data
+    # replica-announce-ip: buộc slave tự report hostname của mình lên Sentinel
+    # Không có dòng này, Sentinel sẽ báo Docker internal IP cho Lettuce
+    # → SocketAddressResolver không match → kết nối fail → fallback đọc master
+    command: redis-server /usr/local/etc/redis/redis.conf
+      --replicaof redis-master 6379
+      --replica-announce-ip redis-slave-1
+      --replica-announce-port 6379
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    networks:
+      - redis-net
+
+  redis-slave-2:
+    image: redis:7.2-alpine
+    container_name: redis-slave-2
+    hostname: redis-slave-2
+    ports:
+      - "6381:6379"
+    volumes:
+      - ./redis/slave/redis.conf:/usr/local/etc/redis/redis.conf
+      - redis-slave-2-data:/data
+    command: redis-server /usr/local/etc/redis/redis.conf
+      --replicaof redis-master 6379
+      --replica-announce-ip redis-slave-2
+      --replica-announce-port 6379
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    networks:
+      - redis-net
+
+  # =====================================================================
+  # Redis Sentinels (quorum = 2 / 3)
+  #
+  # sentinel resolve-hostnames yes   -> Sentinel resolve hostname "redis-master"
+  #                                      nội bộ Docker network
+  # sentinel announce-hostnames yes  -> Trả về HOSTNAME (redis-master:6379)
+  #                                      thay vì Docker internal IP
+  #
+  # Spring Boot sẽ nhận được "redis-master:6379" → Lettuce SocketAddressResolver
+  # sẽ tự động remap sang "127.0.0.1:6379" (không cần sửa hosts file)
+  # =====================================================================
+  redis-sentinel-1:
+    image: redis:7.2-alpine
+    container_name: redis-sentinel-1
+    hostname: redis-sentinel-1
+    ports:
+      - "26379:26379"
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/sentinel.conf << 'EOF'
+        port 26379
+        bind 0.0.0.0
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 10000
+        sentinel parallel-syncs mymaster 1
+        sentinel resolve-hostnames yes
+        sentinel announce-hostnames yes
+        EOF
+        exec redis-sentinel /tmp/sentinel.conf
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    networks:
+      - redis-net
+
+  redis-sentinel-2:
+    image: redis:7.2-alpine
+    container_name: redis-sentinel-2
+    hostname: redis-sentinel-2
+    ports:
+      - "26380:26379"
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/sentinel.conf << 'EOF'
+        port 26379
+        bind 0.0.0.0
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 10000
+        sentinel parallel-syncs mymaster 1
+        sentinel resolve-hostnames yes
+        sentinel announce-hostnames yes
+        EOF
+        exec redis-sentinel /tmp/sentinel.conf
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    networks:
+      - redis-net
+
+  redis-sentinel-3:
+    image: redis:7.2-alpine
+    container_name: redis-sentinel-3
+    hostname: redis-sentinel-3
+    ports:
+      - "26381:26379"
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/sentinel.conf << 'EOF'
+        port 26379
+        bind 0.0.0.0
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 10000
+        sentinel parallel-syncs mymaster 1
+        sentinel resolve-hostnames yes
+        sentinel announce-hostnames yes
+        EOF
+        exec redis-sentinel /tmp/sentinel.conf
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    networks:
+      - redis-net

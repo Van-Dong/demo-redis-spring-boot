@@ -1,0 +1,32 @@
+# =====================================================================
+# application.yml
+# Spring Boot chạy TRÊN HOST / IDE (kết nối tới Docker qua localhost)
+#
+# YÊU CẦU: Thêm dòng sau vào file hosts của Windows
+#   C:\Windows\System32\drivers\etc\hosts
+#   127.0.0.1  redis-master
+#   127.0.0.1  redis-slave-1
+#   127.0.0.1  redis-slave-2
+#
+# Lý do: Sentinel dùng "sentinel announce-hostnames yes" nên khi client
+# hỏi "master ở đâu?", sentinel trả về "redis-master:6379".
+# Mapping trên hosts file giúp Spring Boot resolve được hostname đó
+# thành localhost, từ đó kết nối qua port mapping 6379 của Docker.
+# =====================================================================
+
+spring:
+  data:
+    redis:
+      sentinel:
+        master: mymaster
+        nodes:
+          - localhost:26379
+          - localhost:26380
+          - localhost:26381
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms

@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: demo-redis-cluster
+  data:
+    redis:
+      # Kết nối tới 6 nodes: 3 master + 3 replica (cluster-announce-ip đã remap → 127.0.0.1:700X)
+      cluster:
+        nodes:
+          - localhost:7001
+          - localhost:7002
+          - localhost:7003
+          - localhost:7004
+          - localhost:7005
+          - localhost:7006
+        max-redirects: 3  # số lần redirect MOVED tối đa
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 10
+          max-idle: 5
+          min-idle: 0
+          max-wait: -1ms
+        read-from: replica-preferred
+  cache:
+    type: redis
+    redis:
+      time-to-live: 1800000  # 30 phút (ms)
+
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.dongnv: DEBUG
+    io.lettuce.core: DEBUG  # xem cluster topology refresh và node redirect
